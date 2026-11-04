@@ -245,6 +245,7 @@ router.post('/drives/:id/status', writers, async (req, res) => {
     if (to === 'draft' && await Application.exists({ drive: d._id })) throw new Bad('Students have applied — close the drive instead of making it a draft.');
     if (to === 'published') {
       if (!d.title || !d.company || !d.applyBy) throw new Bad('Fill in the company, role and last date first.');
+      if (d.applyBy < new Date()) throw new Bad('The last date to apply has passed. Change it first (Edit), then publish.');
       if (d.status !== 'published') d.publishedAt = d.publishedAt || new Date();
     }
     d.status = to; d.updatedBy = req.user._id; await d.save();
@@ -279,7 +280,9 @@ async function applicants(drive) {
     const needs = (drive.rules || []).map(r => r.field).filter(k => ctx.field.get(k)?.needsVerification);
     return { _id: a._id, status: a.status, appliedAt: a.appliedAt, withdrawnAt: a.withdrawnAt, answers: a.answers, resume: docs.view(a.resume),
       snapshot: a.snapshot, person: p ? { _id: p._id, name: p.name, roll: p.roll } : null,
-      now: now && { state: now.state, reasons: now.reasons, unverified: needs.filter(k => !p.verified?.[k]) } };
+      // `now.fields` = the values today (what ✓ verified refers to); the snapshot keeps what they had when applying
+      now: now && { state: now.state, reasons: now.reasons, unverified: needs.filter(k => !p.verified?.[k]),
+        fields: Object.fromEntries([...ctx.field.values()].filter(f => f.type !== 'file' && p.custom?.[f.key] !== undefined).map(f => [f.key, p.custom[f.key]])) } };
   });
 }
 
@@ -312,7 +315,7 @@ router.get('/drives/:id/export.csv', async (req, res) => {
     const rows = list.map((a, i) => {
       const s = a.snapshot || {};
       return [i + 1, s.name, s.roll, s.programme, s.branch, s.section, s.passingYear, s.phone, s.email, s.github, s.linkedin,
-        ...numberFields.map(f => s.fields?.[f.key] ?? ''), (a.now?.unverified || []).map(k => ctx.field.get(k)?.label || k),
+        ...numberFields.map(f => a.now?.fields?.[f.key] ?? s.fields?.[f.key] ?? ''), (a.now?.unverified || []).map(k => ctx.field.get(k)?.label || k),
         ...d.questions.map(q => a.answers?.[q.key] ?? ''), a.resume ? resumeName(a, i) : '', new Date(a.appliedAt).toISOString().slice(0, 10)];
     });
     res.set('Content-Type', 'text/csv; charset=utf-8')

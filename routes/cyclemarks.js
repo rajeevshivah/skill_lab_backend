@@ -38,7 +38,8 @@ async function studentAttendance(batchId, start, end) {
 // GET /api/marks/:cycleId  — the marks sheet: every roster student + their mark row
 router.get('/:cycleId', protect, async (req, res) => {
   try {
-    const cycle = await Cycle.findById(req.params.cycleId).populate('batch', 'name track trainers rosterLocked');
+    const cycle = await Cycle.findById(req.params.cycleId)
+      .populate({ path: 'batch', select: 'name track trainers rosterLocked', populate: { path: 'trainers', select: 'name' } });   // trainer names: result sheet footer
     if (!cycle) return res.status(404).json({ message: 'Cycle not found' });
 
     const students = await Student.find({ batch: cycle.batch._id }).select('name roll').sort('roll name');

@@ -16,6 +16,8 @@ const sv       = require('../services/studentView');
 const files = require('../services/fileStore');
 const access = require('../services/studentAccess');
 const Person = require('../models/Person');
+const DailyLog = require('../models/DailyLog');
+const { countsForAttendance } = require('../services/attendanceStats');
 const router   = express.Router();
 
 const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -101,6 +103,20 @@ router.post('/student/:id/new-code', protect, async (req, res) => {
   } catch (err) { res.status(500).json({ message: err.message }); }
 });
 
+// The project class = the day the trainer opened submission (else the planned
+// project day). Who was present that day, from its daily log — used on the Marks
+// page to give "present but did not submit" a project mark of 0.
+async function projectClass(c, w) {
+  const day = c.submitFrom ? perf.istYmd(c.submitFrom) : w.projectDay;
+  if (!day) return { day: null, attendanceTaken: false, present: [], absent: [] };
+  const log = await DailyLog.findOne({ batch: c.batch, date: perf.ymdToDay(day) }).select('attendance attendanceTaken').lean();
+  const taken = !!log && countsForAttendance(log);
+  const att = taken ? log.attendance || [] : [];
+  return { day, attendanceTaken: taken,
+    present: att.filter(a => a.present).map(a => String(a.student)),
+    absent: att.filter(a => !a.present).map(a => String(a.student)) };
+}
+
 // GET /api/student-admin/cycle/:id/submissions
 router.get('/cycle/:id/submissions', protect, async (req, res) => {
   try {
@@ -109,7 +125,7 @@ router.get('/cycle/:id/submissions', protect, async (req, res) => {
     if (!(await guard(req, res, c.batch))) return;
     const subs = await ProjectSubmission.find({ cycle: c._id }).lean();   // code is small text; only names + line counts go out here
     const w = sv.submitWindow(c);
-    res.json({ window: w,
+    res.json({ window: w, projectClass: await projectClass(c, w),
       submissions: subs.map(x => ({ _id: x._id, student: x.student, githubUrl: x.githubUrl, liveUrl: x.liveUrl, note: x.note,
         submittedAt: x.submittedAt, late: x.late, hasScreenshot: !!x.screenshot?.contentType, files: projectCode.meta(x.files) })) });
   } catch (err) { res.status(500).json({ message: err.message }); }

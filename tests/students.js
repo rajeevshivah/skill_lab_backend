@@ -165,6 +165,15 @@ const day = (n) => perf.ymdToDay(shift(today, n));
   const pd = r.body.days?.[0];
   ok('trainer sees totals only', pd && pd.responses === 7 && pd.yes === 1 && pd.no === 5 && !JSON.stringify(r.body).includes('student'), JSON.stringify(r.body));
   await DailyLog.create({ batch: b._id, semester: sem._id, date: perf.ymdToDay(today), status: 'done', loggedBy: lucky._id, firstLoggedBy: lucky._id });
+  // the project class (the day submission was opened) and who was in it — the Marks page gives present non-submitters a 0
+  r = await http('GET', `/api/student-admin/cycle/${cyc._id}/submissions`, { token: T(lucky) });
+  ok('project class = the day submission was opened; no roll call yet', r.body.projectClass?.day === today && r.body.projectClass.attendanceTaken === false && r.body.projectClass.present.length === 0, r.body.projectClass);
+  await DailyLog.updateOne({ batch: b._id, date: perf.ymdToDay(today) }, { $set: { attendanceTaken: true, attendance: S.map((s, i) => ({ student: s._id, present: i !== 6 })) } });
+  r = await http('GET', `/api/student-admin/cycle/${cyc._id}/submissions`, { token: T(lucky) });
+  const pcl = r.body.projectClass;
+  ok('present / absent come from that day\'s attendance', pcl.attendanceTaken && pcl.present.length === 6 && pcl.absent.length === 1 && pcl.absent[0] === String(S[6]._id), pcl);
+  ok('another batch\'s trainer cannot see it', (await http('GET', `/api/student-admin/cycle/${cyc._id}/submissions`, { token: T(deepu) })).status === 403);
+  await DailyLog.updateOne({ batch: b._id, date: perf.ymdToDay(today) }, { $set: { attendanceTaken: false, attendance: [] } });
   const period = perf.istYmd(perf.deadlineOf(cyc));
   r = await http('GET', `/api/cycleplans/board?period=${period}`, { token: T(admin) });
   const k42 = r.body.cycles?.find(c => String(c.cycleId) === String(cyc._id))?.classes.find(c => c.number === 42);

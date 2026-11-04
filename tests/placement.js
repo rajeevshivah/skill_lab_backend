@@ -180,6 +180,10 @@ const EXE = 'data:application/pdf;base64,' + Buffer.from('MZ\x90\x00 not a pdf')
   ok('…the applicant list shows it', (await http('GET', `/api/placement/drives/${drive._id}/applicants`, { token: tPo })).body.applicants[0].now.unverified.length === 0);
   r = await P(tAsha, { custom: { cgpa: 8.6 } });
   ok('she changes her CGPA → not verified any more', !r.body.profile.verified.cgpa && r.body.profile.verified.active_backlogs);
+  { const ap = (await http('GET', `/api/placement/drives/${drive._id}/applicants`, { token: tPo })).body.applicants[0];
+    ok('applicants: today\'s value (8.6) beside the value she applied with', ap.now.fields.cgpa === 8.6 && ap.snapshot.fields.cgpa !== 8.6 && ap.now.unverified.includes('cgpa'), [ap.now, ap.snapshot?.fields]);
+    const csvNow = (await http('GET', `/api/placement/drives/${drive._id}/export.csv`, { token: tPo, raw: true })).buf.toString('utf8');
+    ok('the Excel list has today\'s CGPA', csvNow.includes('8.6'), csvNow.split('\n')[1]); }
   r = await http('GET', `/api/placement/drives/${drive._id}/export.csv`, { token: tPo, raw: true });
   const text = r.buf.toString('utf8');
   ok('Excel list: header, Asha, her answer, "not yet verified"', r.status === 200 && /text\/csv/.test(r.type) && text.startsWith('﻿#,Name,Roll') && /Asha Rai,C001,B\.Tech,CSE/.test(text)
@@ -258,6 +262,11 @@ const EXE = 'data:application/pdf;base64,' + Buffer.from('MZ\x90\x00 not a pdf')
   ok('list_applicants', la.data?.applicants?.length === 1 && la.data.applicants[0].person.name === 'Asha Rai', la.text?.slice(0, 200));
   await cPo.close(); await cTr.close(); await cAd.close();
   await new Promise(r => setTimeout(r, 500));   // let the AI-tool audit rows finish writing
+
+  step('A drive whose last date has passed cannot be published');
+  { const past = await http('POST', '/api/placement/drives', { token: tPo, body: { company: tcs._id, title: 'Too late', applyBy: '2020-01-01T00:00:00Z' } });
+    ok('saved as a draft', past.status === 201);
+    ok('publishing refused with a clear message', (await http('POST', `/api/placement/drives/${past.body.drive._id}/status`, { token: tPo, body: { status: 'published' } })).body.message?.includes('passed')); }
 
   step('Branches narrow only their own programme');
   {

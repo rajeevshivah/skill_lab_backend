@@ -93,6 +93,7 @@ anyone(read({
   name: 'get_project_submissions',
   title: 'Project submissions of a cycle',
   description: 'Whether student project submission is open, and every submission (GitHub, live link, pasted code files with line counts, late flag) for one cycle. ' +
+    'projectClass gives the project-class day and who was present / absent in it (from that day\'s attendance) — a student present but without a submission gets project 0 (Evaluated) on the Marks page. ' +
     'To read a student\'s pasted code, use get_submission_code with the submission _id.',
   input: { cycle_id: objId },
   async run(a, api) { return unwrap(await api('GET', `/api/student-admin/cycle/${a.cycle_id}/submissions`)); },
