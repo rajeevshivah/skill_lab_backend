@@ -124,6 +124,7 @@ async function buildDashboard(semester, { period = null, number = null } = {}) {
 }
 
 // GET /api/performance?period=2026-10-17   (or ?number=4)
+// Trainer accountability dashboard for one cycle period or round.
 router.get('/', protect, async (req, res) => {
   try {
     const semester = await semesterFor(req);
@@ -254,6 +255,7 @@ async function bulk(req, res, cycles) {
   }
   res.json({ ok: true, updated: cycles.length });
 }
+// (admin) Change tracking, deadline or excuse for every cycle of one period.
 router.patch('/period/:date', protect, superadminOnly, async (req, res) => {
   try {
     const semester = await semesterFor(req);
@@ -262,6 +264,7 @@ router.patch('/period/:date', protect, superadminOnly, async (req, res) => {
     await bulk(req, res, cycles);
   } catch (err) { res.status(500).json({ message: err.message }); }
 });
+// (admin) The same, for every cycle with this number.
 router.patch('/round/:number', protect, superadminOnly, async (req, res) => {
   try {
     const semester = await semesterFor(req);

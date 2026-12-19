@@ -159,6 +159,7 @@ router.post('/:id/move', protect, async (req, res) => {
   } catch (err) { res.status(500).json({ message: err.message }); }
 });
 
+// A student's photo (address or data) for staff screens.
 router.get('/:id/photo', protect, async (req, res) => {
   try {
     const s = await Student.findById(req.params.id).select('photo');

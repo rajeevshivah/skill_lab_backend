@@ -55,6 +55,7 @@ router.get('/drives', async (req, res) => {
 });
 
 // GET /api/student/placement/drives/:slug  (?src=share counts an open of the shared link)
+// One drive as the signed-in student sees it (eligible or not, their application).
 router.get('/drives/:slug', async (req, res) => {
   try {
     const d = await Drive.findOne({ slug: String(req.params.slug).toLowerCase(), status: { $ne: 'draft' } }).populate('company', 'name website about').populate('jd', 'name contentType size').lean();
@@ -172,6 +173,7 @@ router.get('/documents/:id', async (req, res) => {
 // ── public card for a shared link (no sign-in) ───────────────────────
 const pub = express.Router();
 // GET /api/placement-public/:slug
+// Public card of a published drive for the share link (only what the drive allows).
 pub.get('/:slug', async (req, res) => {
   try {
     if (!req.org) return res.status(404).json({ message: 'Not found' });

@@ -72,6 +72,9 @@ app.use('/api/settings',  training, require('./routes/settings'));       // admi
 app.use('/api/meeting',   training, require('./routes/meeting'));        // meeting screens: daily review, cycle review, notes
 
 // ── MCP endpoint (AI apps connect here — see MCP-GUIDE.md) ────────
+// "Sign in with Skill Lab" for Claude web/phone and ChatGPT (superadmin only): discovery + OAuth
+app.use('/.well-known', require('./routes/oauth').wellKnown);
+app.use('/oauth', require('./routes/oauth').router);
 app.use('/mcp', require('./mcp'));
 
 // GET /api/health          — is the server up (also used by keep-awake pingers)

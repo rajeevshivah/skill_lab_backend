@@ -47,6 +47,7 @@ async function usage(ids) {
 }
 
 // GET /api/platform/orgs
+// Platform owner: every college with its modules and usage.
 router.get('/orgs', async (req, res) => {
   try {
     const orgs = await Organization.find().sort('name').lean();
@@ -74,6 +75,7 @@ router.post('/orgs', async (req, res) => {
 });
 
 // PATCH /api/platform/orgs/:id   (name, hosts, modules, status, plan …)
+// Platform owner: change a college.
 router.patch('/orgs/:id', async (req, res) => {
   try {
     const org = await Organization.findById(req.params.id);
@@ -101,6 +103,7 @@ async function addAdmin(org, { name, email }) {
   u = await User.create({ name: name || mail, email: mail, password, role: 'superadmin', memberships: [{ org: org._id, role: 'superadmin', isActive: true }] });
   return { id: u._id, name: u.name, email: u.email, temporaryPassword: password };
 }
+// Platform owner: add an admin to a college (returns a temporary password).
 router.post('/orgs/:id/admins', async (req, res) => {
   try {
     const org = await Organization.findById(req.params.id);

@@ -258,6 +258,7 @@ router.put('/photo', protectStudent, async (req, res) => {
 // shrinks it first and the server refuses anything over 300 KB or not a real image.
 const SHOT_MAX = 300 * 1024;
 const fileStore = require('../services/fileStore');
+// Student submits their project (links, note, code files, screenshot) while submission is open; after the project day it is marked late.
 router.post('/submission', protectStudent, needPlace, async (req, res) => {
   try {
     if (req.demo) return res.status(201).json({ ok: true, demo: true, message: 'Demo account — this was not saved.' });

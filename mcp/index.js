@@ -18,14 +18,10 @@ const { StreamableHTTPServerTransport } = require('@modelcontextprotocol/sdk/ser
 
 const { mcpAuth }   = require('../middleware/mcpAuth');
 const McpAuditLog   = require('../models/McpAuditLog');
-const { tools: readTools, ToolError } = require('./tools');
-const { writeTools } = require('./writeTools');
-const { adminTools } = require('./adminTools');
-const { opsTools }   = require('./opsTools');
-const { coreTools }  = require('./coreTools');
-const { placementTools } = require('./placementTools');
+const { ToolError } = require('./tools');
+const { allTools } = require('./registry');
 const jwt = require('jsonwebtoken');
-const tools = [...readTools, ...writeTools, ...adminTools, ...opsTools, ...coreTools, ...placementTools];
+const tools = allTools();
 
 // Lets a tool call an EXISTING website route inside this server, as the
 // current user — so admin tools reuse every website rule unchanged.
@@ -33,15 +29,18 @@ const tools = [...readTools, ...writeTools, ...adminTools, ...opsTools, ...coreT
 function makeApi(req) {
   const base  = `http://127.0.0.1:${req.socket.localPort}`;
   const token = jwt.sign({ id: req.user._id, org: req.user.org, v: req.user.tokenVersion || 0 }, process.env.JWT_SECRET, { expiresIn: '2m' });
-  return async (method, path, body) => {
+  // { raw: true }: also return the bytes and type (images, PDFs) — for view_file
+  return async (method, path, body, { raw = false } = {}) => {
     const r = await fetch(base + path, {
       method,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
+    const contentType = r.headers.get('content-type') || '';
+    if (raw && !contentType.includes('json')) return { status: r.status, contentType, buffer: Buffer.from(await r.arrayBuffer()) };
     let json = {};
     try { json = await r.json(); } catch {}
-    return { status: r.status, body: json };
+    return { status: r.status, body: json, contentType };
   };
 }
 const pkg = require('../package.json');
@@ -72,7 +71,11 @@ const instructions = (org) =>
   'Holidays: add_holiday (shift or mark) / undo_holiday; timetables: get_timetables / set_timetable. ' +
   'Placement (when the college has it): placement_setup, list_drives, get_drive, list_applicants, save_company, save_drive (e.g. from a JD the user ' +
   'pastes — read it and fill the fields), set_drive_status, drive_share (link + WhatsApp message), verify_student_values, import_marks. ' +
-  'When create_user or update_user returns a temporaryPassword, show it to the user once and remind them to share it privately.';
+  'When create_user or update_user returns a temporaryPassword, show it to the user once and remind them to share it privately. ' +
+  'Superadmin also has three full-coverage tools: get_sitemap (read section "overview" first in a new chat — where every page, API route, ' +
+  'model and tool is and what it is for), call_api (any website API route as the user: GET runs at once, every change is preview → yes → save; ' +
+  'prefer a named tool when one exists) and view_file (look at student photos, project screenshots, Hall of Fame photos, resumes and JDs). ' +
+  'The website cannot be screenshotted from here: to see what a page shows, look up its API calls in get_sitemap section "pages" and call them.';
 
 const PLACEMENT_ROLES = ['superadmin', 'placement', 'viewer'];
 function visible(tool, req) {
@@ -95,6 +98,9 @@ function wrap(tool, req) {
       if (tool.write && req.user.role === 'viewer') throw new ToolError('This is a read-only (management) account.');
       const data = await tool.handler(args || {}, req.user, { api: req.mcpApi });
       if (tool.write && data?.mode === 'saved') kind = 'write';
+      if (data?.mode === 'read') kind = 'read';
+      // tools that answer with images / files / plain text build the MCP content themselves
+      if (data?.__mcpContent) return { content: data.__mcpContent };
       return {
         content: [{ type: 'text', text: JSON.stringify(data, null, 1) }],
         structuredContent: data,

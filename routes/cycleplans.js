@@ -173,6 +173,7 @@ router.post('/:cycleId/class', protect, async (req, res) => {
     res.status(r.status).json(r.body);
   } catch (err) { res.status(500).json({ message: err.message }); }
 });
+// Edit one class row of a cycle plan (same lock and conflict rules as saving the whole plan).
 router.patch('/:cycleId/class/:number', protect, async (req, res) => {
   try {
     const { baseUpdatedAt, ...patch } = req.body;
@@ -180,6 +181,7 @@ router.patch('/:cycleId/class/:number', protect, async (req, res) => {
     res.status(r.status).json(r.body);
   } catch (err) { res.status(500).json({ message: err.message }); }
 });
+// Remove one class row from a cycle plan.
 router.delete('/:cycleId/class/:number', protect, async (req, res) => {
   try {
     const r = await store.editRow(req.user, req.params.cycleId, req.params.number, {}, { remove: true, baseUpdatedAt: req.query.baseUpdatedAt });

@@ -17,6 +17,7 @@ const MIN_PW = 10;
 const pwProblem = (pw) => String(pw || '').length < MIN_PW ? `Password must be at least ${MIN_PW} characters.` : null;
 
 // POST /api/auth/login
+// Staff sign-in (email + password) for the college of this web address → 7-day token.
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -53,6 +54,7 @@ router.post('/login', async (req, res) => {
 });
 
 // GET /api/auth/me
+// The signed-in staff user and their role in this college.
 router.get('/me', protect, (req, res) => {
   res.json({ user: req.user });
 });
@@ -85,6 +87,7 @@ const activeAdmins = async (org, notId) => (await User.find({ ...User.inOrg(org)
   .filter(u => { const m = u.membershipIn(org); return m && m.isActive && m.role === 'superadmin'; }).length;
 
 // POST /api/auth/create-user  (college admin)
+// Add a staff account (or give an existing person a place here); returns a temporary password.
 router.post('/create-user', protect, superadminOnly, async (req, res) => {
   try {
     const org = tenant.currentOrg();
@@ -122,6 +125,7 @@ router.get('/users', protect, superadminOnly, async (req, res) => {
 });
 
 // PATCH /api/auth/users/:id  (college admin)
+// Change a staff member's name, role, on/off switch or password.
 router.patch('/users/:id', protect, superadminOnly, async (req, res) => {
   try {
     const org = tenant.currentOrg();

@@ -24,6 +24,7 @@ const input = (b) => ({
 });
 
 // GET /api/settings/timetables
+// (admin) Each batch's weekly class days (saved or guessed).
 router.get('/timetables', protect, superadminOnly, async (req, res) => {
   try {
     const sem = await activeSemester(res); if (!sem) return;
@@ -45,6 +46,7 @@ router.put('/timetables/:id', protect, superadminOnly, async (req, res) => {
 });
 
 // GET /api/settings/holidays
+// Holidays of the active semester and what each one moved.
 router.get('/holidays', protect, async (req, res) => {
   try {
     const sem = await activeSemester(res); if (!sem) return;
@@ -86,6 +88,7 @@ const tenant = require('../services/tenant');
 const top = require('../services/topStudents');
 
 // GET /api/settings/student-score
+// Top-student weights and cut-offs.
 router.get('/student-score', protect, async (req, res) => {
   try { res.json({ studentScore: await top.weights(), defaults: top.DEFAULTS }); }
   catch (err) { res.status(500).json({ message: err.message }); }
@@ -113,6 +116,7 @@ router.get('/student-signup', protect, async (req, res) => {
   try { res.json({ mode: await require('../services/studentCodes').mode() }); }
   catch (err) { res.status(500).json({ message: err.message }); }
 });
+// (admin) How students get their sign-in code: personal code or batch join code.
 router.put('/student-signup', protect, superadminOnly, async (req, res) => {
   try {
     const mode = req.body?.mode;
@@ -128,6 +132,7 @@ router.get('/student-creation', protect, async (req, res) => {
   try { res.json({ mode: await require('../services/people').creationMode() }); }
   catch (err) { res.status(500).json({ message: err.message }); }
 });
+// (admin) Who may add students: trainers, or admin only.
 router.put('/student-creation', protect, superadminOnly, async (req, res) => {
   try {
     const mode = req.body?.mode;

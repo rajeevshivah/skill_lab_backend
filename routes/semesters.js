@@ -4,6 +4,7 @@ const { protect, superadminOnly } = require('../middleware/auth');
 const router    = express.Router();
 
 // GET /api/semesters  (public read — needed by public page)
+// All semesters.
 router.get('/', async (req, res) => {
   try {
     const semesters = await Semester.find().sort('-createdAt').lean();
@@ -14,6 +15,7 @@ router.get('/', async (req, res) => {
 });
 
 // GET /api/semesters/active  (public)
+// The active semester.
 router.get('/active', async (req, res) => {
   try {
     const active = await Semester.findOne({ status: 'active' }).sort('-createdAt');

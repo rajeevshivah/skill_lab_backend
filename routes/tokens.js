@@ -1,6 +1,7 @@
 const express     = require('express');
 const ApiToken    = require('../models/ApiToken');
 const McpAuditLog = require('../models/McpAuditLog');
+const OAuthGrant  = require('../models/OAuthGrant');
 const { protect } = require('../middleware/auth');
 const router      = express.Router();
 
@@ -24,12 +25,27 @@ const publicShape = (t) => ({
   expired: !!(t.expiresAt && t.expiresAt.getTime() < Date.now()),
 });
 
-// GET /api/tokens — my active tokens + the MCP URL to paste into AI apps
+// AI apps I connected with "Sign in with Skill Lab" (routes/oauth.js) that are still signed in
+const connectionShape = (g) => ({ _id: g._id, app: g.clientName || 'AI app', connectedAt: g.createdAt, lastUsedAt: g.lastUsedAt, expiresAt: g.refreshExpiresAt });
+const myConnections = (user) => OAuthGrant.find({ user: user._id, revokedAt: null, refreshExpiresAt: { $gt: new Date() } }).sort('-createdAt').lean();
+
+// GET /api/tokens — my active tokens, my signed-in AI apps, and the MCP URL to paste into AI apps.
+// canSignIn: only superadmin may connect Claude web/phone or ChatGPT by signing in.
 router.get('/', protect, async (req, res) => {
   try {
-    const tokens = await ApiToken.find({ user: req.user._id, revokedAt: null }).sort('-createdAt');
-    res.json({ tokens: tokens.map(publicShape), mcpUrl: mcpUrl(req) });
+    const [tokens, connections] = await Promise.all([
+      ApiToken.find({ user: req.user._id, revokedAt: null }).sort('-createdAt'), myConnections(req.user)]);
+    res.json({ tokens: tokens.map(publicShape), connections: connections.map(connectionShape), mcpUrl: mcpUrl(req), canSignIn: req.user.role === 'superadmin' });
   } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
+// DELETE /api/tokens/connections/:id — sign one of MY connected AI apps out (it stops working at once)
+router.delete('/connections/:id', protect, async (req, res) => {
+  try {
+    const r = await OAuthGrant.updateOne({ _id: req.params.id, user: req.user._id, revokedAt: null }, { revokedAt: new Date() });
+    if (!r.matchedCount) return res.status(404).json({ message: 'Connection not found.' });
+    res.json({ ok: true });
+  } catch (err) { res.status(400).json({ message: 'Could not remove that connection.' }); }
 });
 
 // POST /api/tokens  body: { name, expiresInDays }

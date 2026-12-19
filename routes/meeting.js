@@ -99,6 +99,7 @@ async function dayView(user, date) {
   return { date, isAdmin: isAdmin(user), batches: out, notes: visible };
 }
 
+// Daily review: every class of a date with its log, attendance and student check-ins.
 router.get('/day', protect, async (req, res) => {
   try {
     const date = isYmd(req.query.date) ? req.query.date : sv.todayIST();
@@ -180,12 +181,14 @@ async function reviewView(user, period) {
     generalNotes: notes.filter(n => !n.trainer && canSee(user, n, mine)).map(noteView) };
 }
 
+// End-of-cycle review per trainer for one cycle period.
 router.get('/review', protect, async (req, res) => {
   try { res.json(await reviewView(req.user, isYmd(req.query.period) ? req.query.period : null)); }
   catch (err) { res.status(500).json({ message: err.message }); }
 });
 
 // ── Notes ──
+// Meeting notes of the active semester (open and done).
 router.get('/notes', protect, async (req, res) => {
   try {
     const sem = await Semester.findOne({ status: 'active' });
@@ -250,6 +253,7 @@ router.patch('/notes/:id', protect, async (req, res) => {
   } catch (err) { res.status(500).json({ message: err.message }); }
 });
 
+// Delete a meeting note (its author or admin).
 router.delete('/notes/:id', protect, async (req, res) => {
   try {
     const n = await MeetingNote.findById(req.params.id);

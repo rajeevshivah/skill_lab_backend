@@ -3,6 +3,7 @@
 const express = require('express');
 const router = express.Router();
 
+// Which college this web address opens (name, modules) — public; the website asks this first.
 router.get('/', (req, res) => {
   const o = req.org;
   res.set('Cache-Control', 'no-store');

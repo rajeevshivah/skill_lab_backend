@@ -118,6 +118,7 @@ async function projectClass(c, w) {
 }
 
 // GET /api/student-admin/cycle/:id/submissions
+// Project submissions of one cycle and its submission window (open/closed, project day).
 router.get('/cycle/:id/submissions', protect, async (req, res) => {
   try {
     const c = await Cycle.findById(req.params.id);

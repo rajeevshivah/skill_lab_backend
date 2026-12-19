@@ -29,6 +29,7 @@ router.use(protect);
 // ── profile fields (before /:id) ─────────────────────────────────────
 
 // GET /api/people/fields
+// This college's extra profile fields (placement criteria and the like).
 router.get('/fields', readers, async (req, res) => {
   try { res.json({ fields: await ProfileField.find({}).sort('group order label').lean(), types: ProfileField.TYPES }); }
   catch (err) { fail(res, err); }
@@ -87,6 +88,7 @@ const view = (p) => ({
 });
 
 // GET /api/people?q=&programme=&cohort=&section=&status=&unlinked=1&page=1
+// People — one record per real student — filtered and paged.
 router.get('/', readers, async (req, res) => {
   try {
     const f = { demo: { $ne: true } };

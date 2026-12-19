@@ -65,6 +65,7 @@ const companyInput = (b) => {
     .filter(c => c.name || c.email || c.phone);
   return out;
 };
+// Companies with how many drives each has.
 router.get('/companies', async (req, res) => {
   try {
     const list = await Company.find({}).sort('name').lean();
@@ -73,6 +74,7 @@ router.get('/companies', async (req, res) => {
     res.json({ companies: list.map(c => ({ ...c, drives: by.get(String(c._id)) || 0 })) });
   } catch (err) { fail(res, err); }
 });
+// Add a company.
 router.post('/companies', writers, async (req, res) => {
   try {
     const b = companyInput(req.body || {});
@@ -82,6 +84,7 @@ router.post('/companies', writers, async (req, res) => {
     res.status(201).json({ company: await Company.create({ ...b, createdBy: req.user._id }) });
   } catch (err) { fail(res, err); }
 });
+// Edit a company.
 router.patch('/companies/:id', writers, async (req, res) => {
   try {
     if (!oid(req.params.id)) throw new Bad('Bad id');
@@ -176,6 +179,7 @@ const driveView = (d, extra = {}) => ({
 });
 
 // GET /api/placement/drives?status=
+// Drives with applicant counts.
 router.get('/drives', async (req, res) => {
   try {
     const f = ['draft', 'published', 'closed'].includes(req.query.status) ? { status: req.query.status } : {};
@@ -222,6 +226,7 @@ router.get('/drives/:id', async (req, res) => {
 });
 
 // PATCH /api/placement/drives/:id
+// Edit a drive (audience, rules, questions, dates).
 router.patch('/drives/:id', writers, async (req, res) => {
   try {
     if (!oid(req.params.id)) throw new Bad('Bad id');
@@ -287,6 +292,7 @@ async function applicants(drive) {
 }
 
 // GET /api/placement/drives/:id/applicants?status=applied|withdrawn|all
+// Applicants of a drive with their eligibility.
 router.get('/drives/:id/applicants', async (req, res) => {
   try {
     if (!oid(req.params.id)) throw new Bad('Bad id');

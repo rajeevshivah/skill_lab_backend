@@ -5,6 +5,7 @@ const { protect, canAccessBatch } = require('../middleware/auth');
 const router  = express.Router();
 
 // GET /api/plans/:batchId  (staff only)
+// The batch-level topic plan (older list; cycles use /api/cycleplans).
 router.get('/:batchId', protect, async (req, res) => {
   try {
     let plan = await Plan.findOne({ batch: req.params.batchId });

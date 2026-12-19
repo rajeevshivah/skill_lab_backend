@@ -9,6 +9,7 @@ const { protect, superadminOnly, seesAll } = require('../middleware/auth');
 const router  = express.Router();
 
 // GET /api/batches?semester=ID   (staff only — the public page uses /cycles/halloffame)
+// Every batch (optionally of one semester) with its trainers.
 router.get('/', protect, async (req, res) => {
   try {
     const filter = {};
@@ -41,6 +42,7 @@ router.get('/mine', protect, async (req, res) => {
 });
 
 // GET /api/batches/:id
+// One batch with trainers, semester and student count.
 router.get('/:id', protect, async (req, res) => {
   try {
     if (!require('mongoose').isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Batch not found' });

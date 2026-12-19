@@ -20,6 +20,7 @@ const MIN_FOR_TRAINER = 5;
 const isAdmin = seesAll;
 
 // GET /api/feedback/windows
+// Feedback windows of the active semester (trainers: their batches).
 router.get('/windows', protect, async (req, res) => {
   try {
     const sem = await Semester.findOne({ status: 'active' });
@@ -68,6 +69,7 @@ router.patch('/windows/:id', protect, superadminOnly, async (req, res) => {
 });
 
 // GET /api/feedback/windows/:id/results
+// Ratings and comments of one feedback window, per trainer.
 router.get('/windows/:id/results', protect, async (req, res) => {
   try {
     const w = await FeedbackWindow.findById(req.params.id).populate('batches', 'name trainers').lean();

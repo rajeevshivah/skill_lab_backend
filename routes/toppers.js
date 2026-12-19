@@ -13,6 +13,7 @@ const { protect, canAccessBatch } = require('../middleware/auth');
 const router  = express.Router();
 
 // GET /api/toppers?batch=ID
+// Top 3 of every cycle of one batch (from the cycles, plus older Topper records).
 router.get('/', protect, async (req, res) => {
   try {
     const batch = req.query.batch;
