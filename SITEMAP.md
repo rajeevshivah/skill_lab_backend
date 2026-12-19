@@ -22,10 +22,10 @@ College (Organization) → Semester → Batch (training group; trainers, roster 
 
 ## Website pages (skilllab-vercel/src)
 
-### / — Hall of Fame (home)
+### / — Home (SHEAT Skill Lab + Hall of Fame)
 - File: `src/pages/PublicPage.jsx` · Who: public
-- Public home page: each cycle's Top 3 per batch with photo and project link, by semester.
-- Calls: `GET /api/cycles/halloffame`, `GET /api/cycles/:id/photo/:rank`
+- Public home page in the SHEAT brand (styles/sheat-home*.css): hero with the latest rank-1 winners, live numbers for the active semester, how it works, tracks, then the Hall of Fame — each batch's newest Top 3 with photo or initials and project link, by semester, with track filter and name/roll search.
+- Calls: `GET /api/org`, `GET /api/public/stats`, `GET /api/cycles/halloffame`, `GET /api/cycles/:id/photo/:rank`
 
 ### /login — Staff login
 - File: `src/pages/LoginPage.jsx` · Who: public
@@ -267,6 +267,9 @@ Access: module:x = the college must have module x · protect = signed-in staff �
 - `POST /api/cycles/:id/close` — (admin) — snapshot live numbers into the report and freeze _[module:training protect superadminOnly; routes/cycles.js:207]_
 - `PUT /api/cycles/:id/report` — trainer (of the batch) or admin saves the report _[module:training protect; routes/cycles.js:229]_
 - `DELETE /api/cycles/:id` — (admin) — also removes the cycle's marks and class plan, which used to be left behind pointing at a cycle that no longer existed. _[module:training protect superadminOnly; routes/cycles.js:316]_
+
+### /api/public
+- `GET /api/public/stats` — Numbers for the public home page (active semester of this college) — counts only, no personal data. _[module:hallOfFame; routes/public.js:58]_
 
 ### /api/marks
 - `GET /api/marks/:cycleId` — the marks sheet: every roster student + their mark row _[module:training protect; routes/cyclemarks.js:39]_

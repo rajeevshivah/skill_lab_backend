@@ -12,9 +12,9 @@
 // ─────────────────────────────────────────────────────────────────────
 module.exports = [
   // ── public ──
-  { route: '/', file: 'pages/PublicPage.jsx', who: 'public', title: 'Hall of Fame (home)',
-    purpose: 'Public home page: each cycle\'s Top 3 per batch with photo and project link, by semester.',
-    apis: ['GET /api/cycles/halloffame', 'GET /api/cycles/:id/photo/:rank'] },
+  { route: '/', file: 'pages/PublicPage.jsx', who: 'public', title: 'Home (SHEAT Skill Lab + Hall of Fame)',
+    purpose: 'Public home page in the SHEAT brand (styles/sheat-home*.css): hero with the latest rank-1 winners, live numbers for the active semester, how it works, tracks, then the Hall of Fame — each batch\'s newest Top 3 with photo or initials and project link, by semester, with track filter and name/roll search.',
+    apis: ['GET /api/org', 'GET /api/public/stats', 'GET /api/cycles/halloffame', 'GET /api/cycles/:id/photo/:rank'] },
   { route: '/login', file: 'pages/LoginPage.jsx', who: 'public', title: 'Staff login',
     purpose: 'Email + password sign-in for staff (admin, trainers, management, placement officer).',
     apis: ['POST /api/auth/login'] },

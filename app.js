@@ -56,6 +56,7 @@ app.use('/api/plans',     training, require('./routes/plans'));
 app.use('/api/logs',      training, require('./routes/logs'));
 app.use('/api/toppers',   fame, require('./routes/toppers'));
 app.use('/api/cycles',    fameOnly, training, require('./routes/cycles'));
+app.use('/api/public',    fame, require('./routes/public'));   // home page numbers (counts only, no login)
 app.use('/api/marks',     training, require('./routes/cyclemarks'));
 app.use('/api/cycleplans', training, require('./routes/cycleplans'));
 app.use('/api/search',    training, require('./routes/search'));
@@ -80,7 +81,7 @@ app.use('/mcp', require('./mcp'));
 // GET /api/health          — is the server up (also used by keep-awake pingers)
 // GET /api/health?db=1     — plus the database round-trip time
 app.get('/api/health', async (req, res) => {
-  const out = { status: 'ok', time: new Date(), uptimeSec: Math.round(process.uptime()) };
+  const out = { ok: true, status: 'ok', time: new Date(), uptimeSec: Math.round(process.uptime()) };
   if (req.query.db) {
     try {
       const mongoose = require('mongoose');
